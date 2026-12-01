@@ -23,6 +23,8 @@ $crashFile = Join-Path $env:LOCALAPPDATA "Leonida\d3d12\data\7952987A\crashes.lo
 $lastTrim = [DateTime]::MinValue
 $lastCrashSize = if (Test-Path $crashFile) { (Get-Item $crashFile).Length } else { 0 }
 $seenLogLines = @{}
+$sawLeonida = $false
+$zeroChecks = 0
 
 Write-Output "[$(Get-Date -Format 'HH:mm:ss')] Monitor started. Watching Leonida & free RAM (threshold: 3072 MB)..."
 
@@ -31,6 +33,13 @@ while ($true) {
     $freeMB = [math]::Round($os.FreePhysicalMemory / 1024, 0)
     $leonidaProcs = @(Get-Process -Name "leonida*" -ErrorAction SilentlyContinue)
     $leonidaMB = [math]::Round((($leonidaProcs | Measure-Object -Property WorkingSet64 -Sum).Sum) / 1MB, 0)
+
+    if ($leonidaProcs.Count -gt 0) {
+        $sawLeonida = $true
+        $zeroChecks = 0
+    } else {
+        $zeroChecks++
+    }
 
     if ($freeMB -lt 3072 -and ((Get-Date) - $lastTrim).TotalSeconds -ge 20) {
         $trimmed = 0
@@ -72,6 +81,15 @@ while ($true) {
                 }
             }
         }
+    }
+
+    if ($sawLeonida -and $zeroChecks -ge 2) {
+        Write-Output "[$(Get-Date -Format 'HH:mm:ss')] Leonida exited. Monitor stopping automatically."
+        break
+    }
+    if (-not $sawLeonida -and $zeroChecks -ge 30) {
+        Write-Output "[$(Get-Date -Format 'HH:mm:ss')] Leonida did not start within 5 minutes. Monitor stopping."
+        break
     }
 
     Start-Sleep -Seconds 10
