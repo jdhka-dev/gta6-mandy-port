@@ -1,0 +1,60 @@
+name: Quality & Security Checks
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    - cron: '0 6 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  powershell-and-hygiene:
+    name: PowerShell & Repo Hygiene
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check PowerShell syntax
+        shell: pwsh
+        run: |
+          $files = @("Watch-GTA6.ps1") + (Get-ChildItem -Path "mandy/scripts", "mandy/d3d12/scripts" -Filter "*.ps1" -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName)
+          $errors = @()
+          foreach ($f in $files) {
+            $tokens = $null
+            $parseErrors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($f, [ref]$tokens, [ref]$parseErrors) | Out-Null
+            if ($parseErrors.Count -gt 0) {
+              $errors += "$f : $($parseErrors | Out-String)"
+            }
+          }
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_ }
+            exit 1
+          }
+          Write-Host "Checked $($files.Count) PowerShell scripts: no syntax errors."
+
+      - name: Run PSScriptAnalyzer on Watch-GTA6.ps1
+        shell: pwsh
+        run: |
+          Install-Module -Name PSScriptAnalyzer -Force -Scope CurrentUser
+          $results = Invoke-ScriptAnalyzer -Path "Watch-GTA6.ps1" -Severity Error, Warning
+          if ($results) {
+            $results | Format-Table -AutoSize
+          } else {
+            Write-Host "PSScriptAnalyzer: clean."
+          }
+
+      - name: Check for large files or accidental game dumps
+        shell: pwsh
+        run: |
+          $large = Get-ChildItem -Recurse -File -Exclude ".git" | Where-Object { $_.FullName -notmatch "\\\.git\\" -and $_.Length -gt 50MB }
+          if ($large) {
+            $large | Select-Object FullName, Length | Format-Table -AutoSize
+            Write-Error "Found files larger than 50 MB!"
+            exit 1
+          }
+          Write-Host "Repo hygiene check passed (no files > 50 MB)."
