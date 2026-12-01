@@ -1,0 +1,15 @@
+# Game dump & old port / backups
+Game/
+Launcher/
+Backup_VIctory_Port/
+
+# Build artifacts & external SDKs
+mandy/d3d12/target/
+mandy/d3d12/nvidia-sdk/
+mandy/d3d12/amd-sdk/
+mandy/d3d12/leonida-settings.txt
+mandy/**/target/
+*.log
+*.dmp
+*.pdb
+*.zip
