@@ -1,7 +1,4 @@
 # GTA 6 — Leonida Continued (`mandy`) для Windows + RTX
-
-Настроенная сборка на базе [`ProjectLeonida/mandy`](https://github.com/ProjectLeonida/mandy) с готовым бинарником в релизах, лаунчером запуска и фоновым монитором памяти/логов.
-
 > [!IMPORTANT]
 > Этот репозиторий **не содержит файлы игры, ключи или проприетарные библиотеки NVIDIA**. Для запуска нужна собственная легальная копия GTA VI (Xbox Series v1.0.2.1) на диске.
 
