@@ -126,6 +126,57 @@ fn get(var: &str) -> String {
     std::env::var(var).unwrap_or_default()
 }
 
+/// Splits `LEONIDA_MENU_ARGS` (written by `play-nvidia.ps1` with single-quoted values)
+/// into individual argv tokens for `powershell.exe -File`, rejecting unquoted shell metacharacters.
+fn parse_menu_args(raw: &str) -> Result<Vec<String>, ()> {
+    let mut out = Vec::new();
+    let mut chars = raw.chars().peekable();
+    while let Some(&c) = chars.peek() {
+        if c.is_ascii_whitespace() {
+            chars.next();
+            continue;
+        }
+        if c == '\'' {
+            chars.next();
+            let mut token = String::new();
+            let mut closed = false;
+            while let Some(ch) = chars.next() {
+                if ch == '\'' {
+                    if chars.peek() == Some(&'\'') {
+                        chars.next();
+                        token.push('\'');
+                    } else {
+                        closed = true;
+                        break;
+                    }
+                } else if matches!(ch, '\r' | '\n' | '\0') {
+                    return Err(());
+                } else {
+                    token.push(ch);
+                }
+            }
+            if !closed {
+                return Err(());
+            }
+            out.push(token);
+        } else {
+            let mut token = String::new();
+            while let Some(&ch) = chars.peek() {
+                if ch.is_ascii_whitespace() {
+                    break;
+                }
+                if matches!(ch, ';' | '&' | '|' | '$' | '`' | '(' | ')' | '<' | '>' | '"' | '\'' | '\r' | '\n' | '\0') {
+                    return Err(());
+                }
+                token.push(ch);
+                chars.next();
+            }
+            out.push(token);
+        }
+    }
+    Ok(out)
+}
+
 /// Whether the frame-rate line is shown at the top while the menu is closed
 /// (`LEONIDA_FPS_LINE=0`: not; the menu changes it).
 fn fps_line_on() -> &'static AtomicBool {
@@ -454,17 +505,25 @@ impl Menu {
             self.note = "SAVED. RESTART PLAY.PS1 YOURSELF".to_owned();
             return;
         };
-        let play = play.to_string_lossy().replace('\'', "''");
-        let args = get("LEONIDA_MENU_ARGS");
-        let command = format!("Start-Sleep 3; & '{play}' {args}");
+        let play_path = std::path::PathBuf::from(&play);
+        if !play_path.is_file() {
+            self.note = "SAVED, BUT RESTART SCRIPT MISSING".to_owned();
+            return;
+        }
+        let Ok(parsed_args) = parse_menu_args(&get("LEONIDA_MENU_ARGS")) else {
+            self.note = "SAVED, BUT RESTART ARGS INVALID".to_owned();
+            return;
+        };
         const CREATE_NEW_CONSOLE: u32 = 0x10;
-        match std::process::Command::new("powershell.exe")
-            .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", &command])
-            .creation_flags(CREATE_NEW_CONSOLE)
-            .spawn()
+        let mut cmd = std::process::Command::new("powershell.exe");
+        cmd.args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
+            .arg(&play_path)
+            .args(&parsed_args)
+            .creation_flags(CREATE_NEW_CONSOLE);
+        match cmd.spawn()
         {
             Ok(_) => {
-                tracing::info!(command, "settings menu: restarting");
+                tracing::info!(script = %play_path.display(), "settings menu: restarting");
                 // Ended at once: std::process::exit runs the DLLs' unloading, and with Streamline
                 // loaded that never came back (11/26: a windowless leftover with one thread
                 // and 27 GB, which also kept the new build from being put in place).

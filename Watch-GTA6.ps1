@@ -44,8 +44,10 @@ while ($true) {
     if ($freeMB -lt 3072 -and ((Get-Date) - $lastTrim).TotalSeconds -ge 20) {
         $trimmed = 0
         Get-Process -ErrorAction SilentlyContinue | Where-Object {
-            $_.Name -notin $skipNames -and $_.WorkingSet64 -gt 80MB -and $_.MainWindowHandle -eq 0 -or
-            ($_.Name -in @('chrome','msedge','firefox','opera','brave','Discord','Telegram','Steam','epicgameslauncher'))
+            ($_.Name -notin $skipNames) -and (
+                ($_.WorkingSet64 -gt 80MB -and $_.MainWindowHandle -eq 0) -or
+                ($_.Name -in @('chrome','msedge','firefox','opera','brave','Discord','Telegram','Steam','epicgameslauncher'))
+            )
         } | ForEach-Object {
             if ($_.Name -notin $skipNames) {
                 try {

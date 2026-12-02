@@ -102,6 +102,7 @@ param(
     [switch]$MenuRestart,
     [switch]$PrecompileUsed
 )
+if ($MenuRestart) { Start-Sleep -Seconds 3 }
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 if (-not (Test-Path $Exe)) { Write-Host "No $Exe."; return }
 if ($Dlss -and ($Resolution -or $Lowest)) { Write-Host '-Dlss sets the render height by its mode: leave -Resolution and -Lowest out with it.'; return }

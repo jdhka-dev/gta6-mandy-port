@@ -15,6 +15,14 @@ $ProgressPreference = 'SilentlyContinue'   # Invoke-WebRequest's progress bar ma
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $sdk = Join-Path $root 'nvidia-sdk'
 
+function Assert-NvidiaSigned([string]$Path) {
+    $sig = Get-AuthenticodeSignature -LiteralPath $Path
+    if ($sig.Status -ne 'Valid' -or -not ($sig.SignerCertificate -and $sig.SignerCertificate.Subject -match '\bO=NVIDIA Corporation\b')) {
+        Remove-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+        throw "signature check failed for ${Path}: $($sig.Status)"
+    }
+}
+
 # One file from a URL, with curl's progress line where Windows has curl (it has since Windows 10 1803).
 function Get-File([string]$Url, [string]$To) {
     New-Item -ItemType Directory -Force (Split-Path $To) | Out-Null
@@ -25,6 +33,7 @@ function Get-File([string]$Url, [string]$To) {
     } else {
         Invoke-WebRequest -Uri $Url -OutFile $part -UseBasicParsing -ErrorAction Stop
     }
+    if ($To -match '\.dll$') { Assert-NvidiaSigned $part }
     Move-Item $part $To -Force
 }
 
@@ -88,9 +97,15 @@ function Get-FromZip([string]$Url, [string]$Want, [string]$Into) {
         } else { throw "$name is packed in a way this script does not know ($method)" }
         if ($bytes.Length -ne $size) { throw "$name came out $($bytes.Length) bytes long, not $size" }
         $rel = ($name -replace '^.*?(?=(bin/x64/|license\.txt$))', '') -replace '/', '\'
-        $to = Join-Path $Into $rel
+        if ($rel -match '(^|[\\/])\.\.([\\/]|$)' -or [IO.Path]::IsPathRooted($rel)) { throw "unsafe zip path: $name" }
+        $intoFull = [IO.Path]::GetFullPath($Into).TrimEnd('\') + '\'
+        $to = [IO.Path]::GetFullPath((Join-Path $Into $rel))
+        if (-not $to.StartsWith($intoFull, [StringComparison]::OrdinalIgnoreCase)) { throw "zip path escapes target: $name" }
         New-Item -ItemType Directory -Force (Split-Path $to) | Out-Null
-        [IO.File]::WriteAllBytes($to, $bytes)
+        $part = "$to.part"
+        [IO.File]::WriteAllBytes($part, $bytes)
+        if ($to -match '\.dll$') { Assert-NvidiaSigned $part }
+        Move-Item $part $to -Force
         Write-Host ("  {0}  {1:N1} MB" -f $rel, ($size / 1MB))
         $got++
     }
@@ -139,7 +154,10 @@ if (-not $NoStreamline) {
             New-Item -ItemType Directory -Force $bin | Out-Null
             Get-ChildItem (Join-Path $top 'bin\x64') -File |
                 Where-Object { $_.Name -match '^(sl\.(interposer|common|dlss_g|reflex|pcl)\.dll|.*license.*\.txt)$' } |
-                Copy-Item -Destination $bin -Force
+                ForEach-Object {
+                    if ($_.Extension -eq '.dll') { Assert-NvidiaSigned $_.FullName }
+                    Copy-Item -LiteralPath $_.FullName -Destination $bin -Force
+                }
             Copy-Item (Join-Path $top 'license.txt') $sl -Force -ErrorAction SilentlyContinue
             Remove-Item $into -Recurse -Force -ErrorAction SilentlyContinue
             Remove-Item $zip -Force
