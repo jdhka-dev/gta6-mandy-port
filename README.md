@@ -9,9 +9,11 @@
 
 - **[`Play-Mandy.bat`](Play-Mandy.bat)** — портативный батник запуска (на относительных путях `%~dp0`):
   - Профиль `Series S` + `DLSS` + `FrameGen 2x` + `Fullscreen`
-  - Принудительный геймпад Xbox (`LEONIDA_CONTROLS=gamepad`, `LEONIDA_PROMPTS=xbox`)
-  - Оптимизация под **16 ГБ ОЗУ** (`LEONIDA_WINDOWS_BAR_MB=0`, `LEONIDA_CARD_BUFFERS_MB=1024`)
-  - Включённое логирование (`-Log` → `%LOCALAPPDATA%\Leonida\logs`)
+  - Принудительный приоритет ввода и подсказок кнопок в **`F1` → `INPUT / PROMPTS`** (`AUTO`, `MOUSE + KEYBOARD`, `DUALSENSE (PS)`, `XBOX PAD`)
+  - Оптимизация под **16 ГБ ОЗУ** (`LEONIDA_WINDOWS_BAR_MB=0`, `LEONIDA_CARD_BUFFERS_MB=1024`) + усиленный `residency` резерв памяти в `leonida-gpu`
+  - Анти-фриз компиляции пайплайнов в игре (`LEONIDA_PIPELINE_WAIT_MS=50`, `LEONIDA_SCREEN_WAIT_MS=200`, `LEONIDA_PIPELINE_WORKERS=4`)
+  - Фикс приоритета аудио-декодера XMA (`THREAD_PRIORITY_HIGHEST` + `timeBeginPeriod(1)`) от хрипов и пропадания звука
+  - Автоматический скрытый запуск [`Watch-GTA6.ps1`](Watch-GTA6.ps1) в фоне и логирование (`-Log` → `%LOCALAPPDATA%\Leonida\logs`)
 - **[`Watch-GTA6.ps1`](Watch-GTA6.ps1)** — фоновый монитор ОЗУ и логов:
   - Каждые 10 секунд проверяет свободную ОЗУ и при падении ниже `3072 МБ` аккуратно сбрасывает кэш памяти у фоновых приложений (не трогая `leonida.exe` и системные процессы Windows).
   - Отслеживает ошибки в `%LOCALAPPDATA%\Leonida\logs` и `crashes.log`.
@@ -21,7 +23,7 @@
 ## Быстрый старт (без установки Rust и Visual Studio)
 
 1. Скачать исходники репозитория (`Code -> Download ZIP` или `git clone`).
-2. Скачать [`gta6-mandy-port-v1.0.1-win64.zip`](https://github.com/jdhka-dev/gta6-mandy-port/releases/tag/v1.0.1) из раздела **Releases** (содержит готовый `leonida.exe` с поддержкой DLSS/FrameGen) и распаковать поверх папки репозитория.
+2. Скачать [`gta6-mandy-port-v1.0.4-win64.zip`](https://github.com/jdhka-dev/gta6-mandy-port/releases/tag/v1.0.4) из раздела **Releases** (содержит готовый `leonida.exe` с поддержкой DLSS/FrameGen) и распаковать поверх папки репозитория.
 3. Запустить `mandy\d3d12\Get-NVIDIA-DLSS.cmd` один раз (скачает файлы DLSS и Streamline с GitHub NVIDIA).
 4. Поместить свой дамп игры в папку `Game\` (рядом с `Play-Mandy.bat`).
 5. Запустить **`Play-Mandy.bat`** (при первом запуске скомпилируются шейдеры; при желании отдельно можно запустить `Watch-GTA6.ps1`).

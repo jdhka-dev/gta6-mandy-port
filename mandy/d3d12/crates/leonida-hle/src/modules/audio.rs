@@ -691,6 +691,15 @@ fn wake_decoder() {
             std::thread::Builder::new()
                 .name("leonida XMA decoder".into())
                 .spawn(|| {
+                    #[cfg(windows)]
+                    unsafe {
+                        use windows_sys::Win32::Media::timeBeginPeriod;
+                        use windows_sys::Win32::System::Threading::{
+                            GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_HIGHEST,
+                        };
+                        timeBeginPeriod(1);
+                        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
+                    }
                     loop {
                         xma().pump();
                         // A 256-byte output block lasts 2.7 ms at 48 kHz mono.

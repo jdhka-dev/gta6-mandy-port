@@ -60,14 +60,16 @@ fn has_upload_reserve(commit: u64, bake: bool) -> bool {
     // Keep a protective floor against Rust/game OOM aborts without starving
     // bindless world textures or one-shot ped decoration bakes when steady-state
     // commit headroom sits in the 1-4 GiB range on 32 GiB hosts.
-    commit >= if bake { 256 * MIB } else { 512 * MIB }
+    let floor = if bake { 256 * MIB } else if limited_host_ram() { 1024 * MIB } else { 512 * MIB };
+    commit >= floor
 }
 
 fn has_growth_reserve(commit: u64, bake: bool) -> bool {
     // Growing a fresh 64 MiB upload block for speculative bindless prefetch
     // requires more headroom than reusing slices already committed inside the
     // staging pool.
-    commit >= if bake { 256 * MIB } else { 1024 * MIB }
+    let floor = if bake { 256 * MIB } else if limited_host_ram() { 1536 * MIB } else { 1024 * MIB };
+    commit >= floor
 }
 
 /// Leave commit for game allocations and submissions already in flight while
@@ -178,7 +180,13 @@ pub(crate) fn limited_host_ram() -> bool {
 }
 
 fn next_pressure(was: bool, physical: u64, commit: u64) -> bool {
-    if was {
+    if limited_host_ram() {
+        if was {
+            physical < 6 * GIB || commit < 6 * GIB
+        } else {
+            physical <= 4 * GIB || commit <= 5 * GIB
+        }
+    } else if was {
         physical < 5 * GIB || commit < 6 * GIB
     } else {
         physical <= 3 * GIB || commit <= 4 * GIB

@@ -59,7 +59,7 @@ const ITEMS: &[Item] = &[
     // (ultra performance). Unset: Series S renders its own 2/3; the launcher gives Series X 2/3 with DLSS.
     // 1 is what -Resolution makes at the output's own height (1440 on Series X). On Series S it ended the title at
     // its own breakpoint on the loading screen (2026-12-01, RTX 3060), hence the note.
-    Item { var: "LEONIDA_RENDER_SCALE", label: "RENDER SCALE (DLSS MODE)", values: &[("", "GAME"), ("0.6667", "0.667 QUALITY"), ("0.6", "0.6 BALANCED"), ("0.5", "0.5 PERFORMANCE"), ("0.3333", "0.333 ULTRA PERF."), ("0.75", "0.75"), ("1", "1 NATIVE (SERIES X)")], live: false },
+    Item { var: "LEONIDA_RENDER_SCALE", label: "RENDER SCALE (DLSS MODE)", values: &[("", "GAME (SERIES S)"), ("0.6667", "0.667 QUALITY (SER.X)"), ("0.6", "0.6 BALANCED (SER.X)"), ("0.5", "0.5 PERF. (SER.X)"), ("0.3333", "0.333 ULTRA (SER.X)"), ("0.75", "0.75 (SER.X)"), ("1", "1 NATIVE (SER.X)")], live: false },
     // The lowest scale of the title's own dynamic resolution (-Lowest; the loader's hooks.rs): it picks the scale
     // above it by itself. The render scale above wins over it when both are set.
     Item { var: "LEONIDA_RENDER_SCALE_MIN", label: "LOWEST SCALE (DYNAMIC RES)", values: &[("", "GAME"), ("0.75", "0.75 (1080 OF 1440)"), ("0.6667", "0.667"), ("0.5", "0.5")], live: false },
@@ -109,9 +109,10 @@ const ITEMS: &[Item] = &[
     Item { var: "LEONIDA_TITLE_PRIORITIES", label: "TITLE THREAD PRIORITIES", values: OFF_ON, live: false },
     Item { var: "LEONIDA_CARD_AWAKE", label: "KEEP CARD AWAKE", values: OFF_ON, live: false },
     Item { var: "LEONIDA_SHOW_AFTER", label: "SHOW AFTER", values: OFF_ON, live: false },
-    Item { var: "LEONIDA_PIPELINE_WAIT_MS", label: "SHADER WAIT MS", values: &[("10000", "10000"), ("30000", "30000"), ("1000", "1000"), ("0", "0 SKIP")], live: false },
+    Item { var: "LEONIDA_PIPELINE_WAIT_MS", label: "SHADER WAIT MS", values: &[("10000", "10000"), ("30000", "30000"), ("1000", "1000"), ("100", "100 (FAST)"), ("50", "50 (NO FREEZE)"), ("0", "0 SKIP")], live: false },
     Item { var: "LEONIDA_DYNAMIC_SLOTS", label: "DESCRIPTOR SLOTS", values: &[("524288", "524288"), ("262144", "262144"), ("1000000", "1000000")], live: false },
     Item { var: "LEONIDA_CARD_BUFFERS_MB", label: "CARD BUFFERS MB", values: &[("1536", "1536"), ("1024", "1024"), ("2048", "2048"), ("512", "512"), ("0", "0 OFF")], live: false },
+    Item { var: "LEONIDA_WINDOWS_BAR_MB", label: "BAR WINDOWS MB (16G SAFE)", values: &[("0", "0 OFF (16GB SAFE)"), ("3072", "3072 (3GB)"), ("", "AUTO")], live: false },
     Item { var: "LEONIDA_OWN_UPSCALER", label: "OWN UPSCALER", values: UNSET_ON, live: false },
     // The game patches after VI-Patch that have a switch (docs/vi_patch.md); the loader reads them when it maps the title.
     Item { var: "LEONIDA_VIPATCH_NO_VIGNETTE", label: "NO VIGNETTE (VI-PATCH)", values: UNSET_ON, live: false },
