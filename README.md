@@ -23,7 +23,7 @@
 ## Быстрый старт (без установки Rust и Visual Studio)
 
 1. Скачать исходники репозитория (`Code -> Download ZIP` или `git clone`).
-2. Скачать [`gta6-mandy-port-v1.0.4-win64.zip`](https://github.com/jdhka-dev/gta6-mandy-port/releases/tag/v1.0.4) из раздела **Releases** (содержит готовый `leonida.exe` с поддержкой DLSS/FrameGen) и распаковать поверх папки репозитория.
+2. Скачать [`gta6-mandy-port-v1.0.5-win64.zip`](https://github.com/jdhka-dev/gta6-mandy-port/releases/tag/v1.0.5) из раздела **Releases** (содержит готовый `leonida.exe` с поддержкой DLSS/FrameGen) и распаковать поверх папки репозитория.
 3. Запустить `mandy\d3d12\Get-NVIDIA-DLSS.cmd` один раз (скачает файлы DLSS и Streamline с GitHub NVIDIA).
 4. Поместить свой дамп игры в папку `Game\` (рядом с `Play-Mandy.bat`).
 5. Запустить **`Play-Mandy.bat`** (при первом запуске скомпилируются шейдеры; при желании отдельно можно запустить `Watch-GTA6.ps1`).
